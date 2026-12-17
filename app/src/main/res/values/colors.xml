@@ -1,15 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="green_50">#e5f5ec</color>
-    <color name="green_100">#c1e5d1</color>
     <color name="green_200">#99d4b4</color>
     <color name="green_300">#6ec597</color>
-    <color name="green_400">#4cb882</color>
     <color name="green_500">#23ac6c</color>
-    <color name="green_600">#1c9d62</color>
-    <color name="green_700">#138b55</color>
-    <color name="green_800">#0e7a4a</color>
-    <color name="green_900">#075a35</color>
 
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>

@@ -5,8 +5,6 @@
     <dimen name="spacing_half">8dp</dimen>
     <dimen name="spacing_three_fours">12dp</dimen>
     <dimen name="spacing_default">16dp</dimen>
-    <dimen name="spacing_1_5x">24dp</dimen>
     <dimen name="spacing_2x">32dp</dimen>
     <dimen name="spacing_3x" tools:keep="@dimen/spacing_3x">48dp</dimen>
-    <dimen name="spacing_4x">64dp</dimen>
 </resources>
