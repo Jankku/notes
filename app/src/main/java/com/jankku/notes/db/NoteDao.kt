@@ -59,4 +59,8 @@ interface NoteDao {
         """
     )
     fun search(query: String): LiveData<List<Note>>
+
+    /** Matches in SQLite's offsets() format: "column term byteOffset byteSize ..." */
+    @Query("SELECT offsets(notes_fts) FROM notes_fts WHERE rowid=:id AND notes_fts MATCH :query")
+    suspend fun getMatchOffsets(id: Long, query: String): String?
 }

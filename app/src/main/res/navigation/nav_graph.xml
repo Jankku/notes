@@ -44,6 +44,11 @@
         <argument
             android:name="title"
             app:argType="string" />
+        <argument
+            android:name="query"
+            android:defaultValue="@null"
+            app:argType="string"
+            app:nullable="true" />
     </fragment>
     <fragment
         android:id="@+id/settingsFragment"

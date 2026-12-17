@@ -8,7 +8,10 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.core.view.doOnLayout
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.lifecycle.createSavedStateHandle
@@ -20,6 +23,7 @@ import com.jankku.notes.NotesApplication
 import com.jankku.notes.R
 import com.jankku.notes.databinding.FragmentAddNoteBinding
 import com.jankku.notes.util.hideKeyboard
+import com.jankku.notes.util.highlight
 import com.jankku.notes.util.showKeyboard
 import com.jankku.notes.util.showToast
 import com.jankku.notes.viewmodel.DetailViewModel
@@ -59,6 +63,7 @@ class DetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         setupTextFields()
+        setupHighlight()
         setupInfoFields()
         setupSaveFab()
     }
@@ -84,11 +89,38 @@ class DetailFragment : Fragment() {
         binding.etNoteTitle.setText(viewModel.note?.title)
         binding.etNoteBody.apply {
             setText(viewModel.note?.body)
-            if (!hideKeyboardPref) {
+            // Focusing would scroll away from the highlighted search match
+            if (!hideKeyboardPref && !viewModel.openedFromSearch) {
                 setSelection(text.length)
                 requestFocus()
                 showKeyboard()
             }
+        }
+    }
+
+    private fun setupHighlight() {
+        val color = ContextCompat.getColor(requireContext(), R.color.search_highlight)
+        viewModel.highlightPattern.observe(viewLifecycleOwner) { pattern ->
+            listOf(binding.etNoteTitle, binding.etNoteBody).forEach { field ->
+                field.text.highlight(pattern, color)
+                field.doAfterTextChanged { it?.highlight(pattern, color) }
+            }
+            if (!viewModel.scrolledToMatch) {
+                viewModel.scrolledToMatch = true
+                scrollToFirstMatch(pattern)
+            }
+        }
+    }
+
+    private fun scrollToFirstMatch(pattern: Regex) {
+        if (pattern.containsMatchIn(binding.etNoteTitle.text)) return
+        val match = pattern.find(binding.etNoteBody.text) ?: return
+        binding.svAddNote.doOnLayout { scrollView ->
+            val body = _binding?.etNoteBody ?: return@doOnLayout
+            val line = body.layout.getLineForOffset(match.range.first)
+            val matchTop = body.top + body.totalPaddingTop + body.layout.getLineTop(line)
+            // Leave some of the preceding text visible
+            scrollView.scrollTo(0, matchTop - scrollView.height / 4)
         }
     }
 

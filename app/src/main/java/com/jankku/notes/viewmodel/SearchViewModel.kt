@@ -17,9 +17,9 @@ class SearchViewModel(
     val results: LiveData<List<Note>> = query.switchMap {
         if (it.isBlank()) MutableLiveData(emptyList()) else dao.search(toMatchQuery(it))
     }
+}
 
-    private fun toMatchQuery(query: String): String {
-        val queryWithEscapedQuotes = query.replace("\"", "\"\"")
-        return "\"*$queryWithEscapedQuotes*\""
-    }
+fun toMatchQuery(query: String): String {
+    val queryWithEscapedQuotes = query.replace("\"", "\"\"")
+    return "\"*$queryWithEscapedQuotes*\""
 }

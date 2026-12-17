@@ -1,7 +1,9 @@
 package com.jankku.notes.viewmodel
 
+import androidx.lifecycle.LiveData
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.liveData
 import androidx.lifecycle.viewModelScope
 import com.jankku.notes.db.NoteDao
 import com.jankku.notes.db.model.Note
@@ -19,6 +21,37 @@ class DetailViewModel(
         private set(value) {
             savedState["note"] = value
         }
+
+    private val searchQuery: String? = savedState.get<String>("query")?.trim()?.ifEmpty { null }
+    val openedFromSearch = searchQuery != null
+    var scrolledToMatch = false
+
+    /** Matches the parts of the note that should be highlighted. */
+    val highlightPattern: LiveData<Regex> = liveData {
+        val note = note
+        if (searchQuery == null || note == null) return@liveData
+
+        val exact = Regex(Regex.escape(searchQuery), RegexOption.IGNORE_CASE)
+        if (exact.containsMatchIn(note.title) || exact.containsMatchIn(note.body)) {
+            emit(exact)
+        } else {
+            // The search also finds other forms of the words, e.g. "note" when searching "notes"
+            val words = findMatchedWords(note, searchQuery)
+            if (words.isNotEmpty()) {
+                val anyWord = words.joinToString("|") { Regex.escape(it) }
+                emit(Regex("(?<![\\p{L}\\p{N}])(?:$anyWord)(?![\\p{L}\\p{N}])"))
+            }
+        }
+    }
+
+    private suspend fun findMatchedWords(note: Note, query: String): Set<String> {
+        val offsets = dao.getMatchOffsets(note.id, toMatchQuery(query)) ?: return emptySet()
+        val columns = listOf(note.title.toByteArray(), note.body.toByteArray())
+        return offsets.split(" ").map { it.toInt() }.chunked(4)
+            .mapTo(mutableSetOf()) { (column, _, start, size) ->
+                String(columns[column], start, size)
+            }
+    }
 
     fun save(title: String, body: String) {
         val current = note

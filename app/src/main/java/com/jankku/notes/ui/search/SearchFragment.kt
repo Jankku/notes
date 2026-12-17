@@ -68,7 +68,8 @@ class SearchFragment : Fragment() {
             findNavController().navigateSafe(
                 SearchFragmentDirections.actionSearchFragmentToDetailFragment(
                     getString(R.string.navigation_edit_note_label),
-                    note
+                    note,
+                    viewModel.query.value
                 )
             )
         }
