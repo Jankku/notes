@@ -10,6 +10,7 @@
         android:id="@+id/ivNoNotes"
         android:layout_width="match_parent"
         android:layout_height="60dp"
+        android:importantForAccessibility="no"
         android:src="@drawable/ic_description"
         app:layout_constraintBottom_toTopOf="@id/tvNoNotes"
         app:layout_constraintEnd_toEndOf="parent"

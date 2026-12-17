@@ -1,51 +1,49 @@
 package com.jankku.notes.ui.detail
 
-import android.content.Context
 import android.content.SharedPreferences
 import android.os.Bundle
-import android.view.*
-import android.widget.TextView
-import androidx.activity.addCallback
-import androidx.core.widget.addTextChangedListener
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.flowWithLifecycle
-import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.createSavedStateHandle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
-import androidx.navigation.fragment.navArgs
 import androidx.preference.PreferenceManager
 import com.jankku.notes.NotesApplication
 import com.jankku.notes.R
 import com.jankku.notes.databinding.FragmentAddNoteBinding
-import com.jankku.notes.util.Event
 import com.jankku.notes.util.hideKeyboard
 import com.jankku.notes.util.showKeyboard
 import com.jankku.notes.util.showToast
-import com.jankku.notes.viewmodel.NoteViewModel
-import com.jankku.notes.viewmodel.NoteViewModelFactory
-import kotlinx.coroutines.launch
+import com.jankku.notes.viewmodel.DetailViewModel
 import java.text.DateFormat
 
 class DetailFragment : Fragment() {
     private var _binding: FragmentAddNoteBinding? = null
     private val binding get() = _binding!!
-    private val args: DetailFragmentArgs by navArgs()
-    private var application: Context? = null
     private lateinit var prefs: SharedPreferences
 
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        application = activity?.applicationContext
-        prefs = PreferenceManager.getDefaultSharedPreferences(application!!)
-    }
-
-    private val viewModel: NoteViewModel by viewModels {
-        NoteViewModelFactory((application as NotesApplication).noteDao)
+    private val viewModel: DetailViewModel by viewModels {
+        viewModelFactory {
+            initializer {
+                DetailViewModel(
+                    (requireActivity().application as NotesApplication).noteDao,
+                    createSavedStateHandle()
+                )
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        prefs = PreferenceManager.getDefaultSharedPreferences(requireContext())
         setHasOptionsMenu(true)
     }
 
@@ -60,11 +58,19 @@ class DetailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        setupEventListener()
         setupTextFields()
         setupInfoFields()
-        setupSaveNoteOnBackPress()
         setupSaveFab()
+    }
+
+    // Called both when leaving the screen and when the app goes to the background
+    override fun onStop() {
+        super.onStop()
+        viewModel.save(
+            binding.etNoteTitle.text.toString(),
+            binding.etNoteBody.text.toString()
+        )
+        if (isRemoving) binding.root.hideKeyboard()
     }
 
     override fun onDestroyView() {
@@ -72,126 +78,51 @@ class DetailFragment : Fragment() {
         _binding = null
     }
 
-    private fun setupEventListener() {
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.eventChannel
-                .flowWithLifecycle(lifecycle, Lifecycle.State.STARTED)
-                .collect { event ->
-                    when (event) {
-                        is Event.NavigateUp -> findNavController().navigateUp()
-                    }
-                }
-        }
-    }
-
     private fun setupTextFields() {
         val hideKeyboardPref = prefs.getBoolean(getString(R.string.hide_keyboard_key), false)
 
-        binding.etNoteTitle.apply {
-            setText(args.note?.title, TextView.BufferType.EDITABLE)
-            addTextChangedListener {
-                viewModel.noteEdited.value = true
-            }
-        }
-
+        binding.etNoteTitle.setText(viewModel.note?.title)
         binding.etNoteBody.apply {
-            setText(args.note?.body, TextView.BufferType.EDITABLE)
+            setText(viewModel.note?.body)
             if (!hideKeyboardPref) {
-                setSelection(binding.etNoteBody.text.length)
+                setSelection(text.length)
                 requestFocus()
                 showKeyboard()
-            }
-            addTextChangedListener {
-                viewModel.noteEdited.value = true
             }
         }
     }
 
     private fun setupInfoFields() {
-        when (args.note?.createdOn) {
-            is Long -> {
-                val createdDate = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                    .format(args.note?.createdOn)
-                    .toString()
-                binding.tvCreatedOn.text = getString(R.string.createdOn, createdDate)
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+        val createdOn = viewModel.note?.createdOn
+        val editedOn = viewModel.note?.editedOn
 
-            }
-            else -> binding.tvCreatedOn.visibility = View.GONE
+        binding.tvCreatedOn.isVisible = createdOn != null
+        if (createdOn != null) {
+            binding.tvCreatedOn.text = getString(R.string.createdOn, format.format(createdOn))
         }
-
-        when (args.note?.editedOn.toString()) {
-            "" -> binding.tvEditedOn.visibility = View.GONE
-            "null" -> binding.tvEditedOn.visibility = View.GONE
-            else -> {
-                val editedDate = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                    .format(args.note?.editedOn)
-                    .toString()
-                binding.tvEditedOn.text = getString(R.string.editedOn, editedDate)
-            }
-        }
-    }
-
-    private fun setupSaveNoteOnBackPress() {
-        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner) {
-            viewModel.insertOrUpdate(
-                args.note?.id,
-                binding.etNoteTitle.text.toString(),
-                binding.etNoteBody.text.toString(),
-                System.currentTimeMillis(),
-                args.note?.pinned ?: false
-            )
+        binding.tvEditedOn.isVisible = editedOn != null
+        if (editedOn != null) {
+            binding.tvEditedOn.text = getString(R.string.editedOn, format.format(editedOn))
         }
     }
 
     private fun setupSaveFab() {
-        val showSaveFabPref = prefs.getBoolean(getString(R.string.show_save_fab_key), false)
-        if (showSaveFabPref) {
-            binding.fabSave.apply {
-                visibility = View.VISIBLE
-                setOnClickListener {
-                    binding.etNoteBody.hideKeyboard()
-                    viewModel.insertOrUpdate(
-                        args.note?.id,
-                        binding.etNoteTitle.text.toString(),
-                        binding.etNoteBody.text.toString(),
-                        System.currentTimeMillis(),
-                        args.note?.pinned ?: false
-                    )
-                }
-            }
-        }
-
-    }
-
-    private fun deleteNote(noteId: Long?) {
-        if (noteId == null) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            viewModel.delete(noteId)
-        }
-        requireContext().showToast(getString(R.string.snackbar_note_deleted))
-        viewModel.sendEvent(Event.NavigateUp)
+        binding.fabSave.isVisible = prefs.getBoolean(getString(R.string.show_save_fab_key), false)
+        binding.fabSave.setOnClickListener { findNavController().navigateUp() }
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        if (args.note?.id == null) return
+        if (viewModel.note == null) return
         inflater.inflate(R.menu.menu_note, menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        binding.etNoteBody.hideKeyboard()
         return when (item.itemId) {
             R.id.action_delete -> {
-                deleteNote(args.note?.id)
-                true
-            }
-            android.R.id.home -> {
-                viewModel.insertOrUpdate(
-                    args.note?.id,
-                    binding.etNoteTitle.text.toString(),
-                    binding.etNoteBody.text.toString(),
-                    System.currentTimeMillis(),
-                    args.note?.pinned ?: false
-                )
+                viewModel.delete()
+                requireContext().showToast(getString(R.string.snackbar_note_deleted))
+                findNavController().navigateUp()
                 true
             }
             else -> super.onOptionsItemSelected(item)

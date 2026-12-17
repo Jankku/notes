@@ -5,38 +5,58 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.jankku.notes.db.model.Note
 
 @Dao
 interface NoteDao {
-    @Query("SELECT * FROM notes")
-    fun getAll(): LiveData<List<Note>>
+    @Query("SELECT * FROM notes ORDER BY pinned DESC, COALESCE(editedOn, createdOn) DESC")
+    fun observeAll(): LiveData<List<Note>>
 
-    @Query("SELECT * FROM notes WHERE pinned=:pinned")
-    fun getByStatus(pinned: Boolean): LiveData<List<Note>>
+    @Query("SELECT * FROM notes")
+    suspend fun getAll(): List<Note>
 
     @Query("SELECT count(*) FROM notes")
-    fun getCount(): LiveData<Int>
+    suspend fun getCount(): Int
 
     @Query("UPDATE notes SET pinned=:pinned WHERE id=:id")
-    fun pin(id: Long, pinned: Boolean)
+    suspend fun pin(id: Long, pinned: Boolean)
+
+    @Transaction
+    suspend fun pin(ids: List<Long>, pinned: Boolean) = ids.forEach { pin(it, pinned) }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(note: Note)
 
-    @Query("UPDATE notes SET title=:title, body=:body, editedOn=:editedOn, pinned=:pinned WHERE id=:id")
-    suspend fun update(id: Long, title: String, body: String, editedOn: Long, pinned: Boolean)
+    @Insert
+    suspend fun insert(notes: List<Note>)
 
-    @Query("DELETE from notes WHERE id=:id")
+    @Query("UPDATE notes SET title=:title, body=:body, editedOn=:editedOn WHERE id=:id")
+    suspend fun update(id: Long, title: String, body: String, editedOn: Long)
+
+    @Query("DELETE FROM notes WHERE id=:id")
     suspend fun delete(id: Long)
+
+    @Transaction
+    suspend fun delete(ids: List<Long>) = ids.forEach { delete(it) }
+
+    @Query("DELETE FROM notes")
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(notes: List<Note>) {
+        deleteAll()
+        insert(notes)
+    }
 
     @Query(
         """
-        SELECT *
+        SELECT notes.*
         FROM notes JOIN notes_fts
             ON notes.id == notes_fts.rowid
         WHERE notes_fts MATCH :query
+        ORDER BY COALESCE(notes.editedOn, notes.createdOn) DESC
         """
     )
-    fun search(query: String): List<Note>
+    fun search(query: String): LiveData<List<Note>>
 }

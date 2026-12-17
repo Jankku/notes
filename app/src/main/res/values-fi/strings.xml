@@ -6,6 +6,7 @@
     <string name="menu_selection_select_all">Valitse kaikki</string>
     <string name="menu_main_settings">Asetukset</string>
     <string name="noteTitle">Otsikko</string>
+    <string name="save_note">Tallenna muistiinpano</string>
     <string name="noteBody">Teksti</string>
     <string name="createdOn">Luotu %1$s</string>
     <string name="editedOn">Muokattu %1$s</string>
@@ -21,9 +22,24 @@
     <string name="export_database_title">Vie</string>
     <string name="import_database_title">Tuo</string>
     <string name="export_database_summary">Muistiinpanot tiedostoon</string>
-    <string name="export_database_successful">Muistiinpanot viety. Käynnistä sovellus uudestaan ottaaksesi muutokset käyttöön</string>
+    <string name="export_database_failed">Vienti epäonnistui</string>
+    <string name="export_database_successful">Muistiinpanot viety</string>
     <string name="import_database_summary">Muistiinpanot tiedostosta</string>
-    <string name="import_database_successful">Muistiinpanot tuotu. Käynnistä sovellus uudestaan ottaaksesi muutokset käyttöön</string>
+    <string name="import_database_failed">Tuonti epäonnistui. Muistiinpanojasi ei muutettu</string>
+    <string name="import_database_empty">Tiedostossa ei ole muistiinpanoja</string>
+    <plurals name="import_successful">
+        <item quantity="one">%d muistiinpano tuotu</item>
+        <item quantity="other">%d muistiinpanoa tuotu</item>
+    </plurals>
+    <plurals name="import_dialog_title">
+        <item quantity="one">Tuodaanko %d muistiinpano?</item>
+        <item quantity="other">Tuodaanko %d muistiinpanoa?</item>
+    </plurals>
+    <string name="import_dialog_last_change">Tiedoston viimeisin muutos: %1$s</string>
+    <plurals name="import_dialog_replace_warning">
+        <item quantity="one">Tämä korvaa sovelluksessa nyt olevan %d muistiinpanon, eikä sitä voi perua. Vie se ensin, jos haluat säilyttää sen.</item>
+        <item quantity="other">Tämä korvaa sovelluksessa nyt olevat %d muistiinpanoa, eikä sitä voi perua. Vie ne ensin, jos haluat säilyttää ne.</item>
+    </plurals>
     <string name="author_title">Kehittäjä</string>
     <string name="add_note">Lisää muistiinpano</string>
     <string name="view_mode_title">Näkymä</string>
@@ -48,7 +64,6 @@
     <string name="menu_selection_pin">Kiinnitä muistiinpano</string>
     <string name="rv_pinned_title">Kiinnitetyt</string>
     <string name="rv_unpinned_title">Muut</string>
-    <string name="navigation_search_label">Hae muistiinpanoja</string>
     <string name="menu_main_search">Haku</string>
     <string name="search_hint">Hae muistiinpanoja</string>
 </resources>

@@ -1,52 +1,54 @@
 package com.jankku.notes.ui.home
 
-import android.content.Context
 import android.os.Bundle
-import android.view.*
+import android.view.ActionMode
+import android.view.LayoutInflater
+import android.view.Menu
+import android.view.MenuInflater
+import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
 import androidx.recyclerview.selection.SelectionPredicates
 import androidx.recyclerview.selection.SelectionTracker
 import androidx.recyclerview.selection.StorageStrategy
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.jankku.notes.NotesApplication
 import com.jankku.notes.R
 import com.jankku.notes.databinding.FragmentHomeBinding
+import com.jankku.notes.db.model.Note
 import com.jankku.notes.ui.MainActivity
+import com.jankku.notes.ui.common.NoteAdapter
+import com.jankku.notes.ui.common.NoteListItem
 import com.jankku.notes.ui.common.SpaceItemDecoration
 import com.jankku.notes.util.navigateSafe
 import com.jankku.notes.util.showToast
 import com.jankku.notes.viewmodel.NoteViewModel
-import com.jankku.notes.viewmodel.NoteViewModelFactory
 
 class HomeFragment : Fragment() {
     private var _binding: FragmentHomeBinding? = null
     private val binding get() = _binding!!
 
-    private var _pinnedAdapter: NoteAdapter? = null
-    private val pinnedAdapter get() = _pinnedAdapter!!
-    private var _pinnedSelectionTracker: SelectionTracker<Long>? = null
-    private val pinnedSelectionTracker get() = _pinnedSelectionTracker!!
-
-    private var _unpinnedAdapter: NoteAdapter? = null
-    private val unpinnedAdapter get() = _unpinnedAdapter!!
-    private var _unpinnedSelectionTracker: SelectionTracker<Long>? = null
-    private val unpinnedSelectionTracker get() = _unpinnedSelectionTracker!!
-
+    private var _adapter: NoteAdapter? = null
+    private val adapter get() = _adapter!!
+    private var _selectionTracker: SelectionTracker<Long>? = null
+    private val selectionTracker get() = _selectionTracker!!
     private var actionMode: ActionMode? = null
-    private lateinit var application: Context
-
-    override fun onAttach(context: Context) {
-        super.onAttach(context)
-        application = requireActivity().applicationContext
-    }
 
     private val viewModel: NoteViewModel by viewModels {
-        NoteViewModelFactory((application as NotesApplication).noteDao)
+        viewModelFactory {
+            initializer {
+                NoteViewModel((requireActivity().application as NotesApplication).noteDao)
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,51 +77,40 @@ class HomeFragment : Fragment() {
         super.onDestroyView()
         actionMode?.finish()
         actionMode = null
-        _unpinnedSelectionTracker = null
-        _pinnedSelectionTracker = null
-        _pinnedAdapter = null
-        _unpinnedAdapter = null
+        _selectionTracker = null
+        _adapter = null
         _binding = null
     }
 
     private fun setupObservers() {
-        viewModel.pinnedNotes.observe(viewLifecycleOwner) { pinnedNotes ->
-            pinnedAdapter.submitList(pinnedNotes)
-            binding.rvPinnedNotes.isVisible = pinnedNotes.isNotEmpty()
-            binding.tvPinnedTitle.isVisible = pinnedNotes.isNotEmpty()
-        }
-
-        viewModel.unpinnedNotes.observe(viewLifecycleOwner) { unpinnedNotes ->
-            unpinnedAdapter.submitList(unpinnedNotes)
-            binding.rvUnpinnedNotes.isVisible = unpinnedNotes.isNotEmpty()
-
-            viewModel.pinnedNotes.observe(viewLifecycleOwner) { pinnedNotes ->
-                binding.tvUnpinnedTitle.isVisible =
-                    unpinnedNotes.isNotEmpty() && pinnedNotes.isNotEmpty()
+        viewModel.notes.observe(viewLifecycleOwner) { notes ->
+            // Keep showing the top of the list when a new or edited note moves there
+            val wasAtTop = adapter.itemCount > 0 && !binding.rvNotes.canScrollVertically(-1)
+            adapter.submitList(toListItems(notes)) {
+                if (wasAtTop) _binding?.rvNotes?.scrollToPosition(0)
             }
-        }
 
-        viewModel.noteCount.observe(viewLifecycleOwner) { count ->
-            binding.noNotes.clNoNotes.isVisible = count == 0
+            binding.noNotes.clNoNotes.isVisible = notes.isEmpty()
             (requireActivity() as? MainActivity)?.setCustomTitle(
-                getString(
-                    R.string.navigation_home_label,
-                    count
-                )
+                getString(R.string.navigation_home_label, notes.size)
             )
         }
     }
 
-    private fun setupRecyclerView() {
-        _pinnedAdapter = NoteAdapter { note ->
-            findNavController().navigateSafe(
-                HomeFragmentDirections.actionHomeFragmentToDetailFragment(
-                    getString(R.string.navigation_edit_note_label),
-                    note
-                )
-            )
+    private fun toListItems(notes: List<Note>): List<NoteListItem> {
+        val (pinned, others) = notes.partition { it.pinned }
+        return buildList {
+            if (pinned.isNotEmpty()) {
+                add(NoteListItem.Header(R.string.rv_pinned_title))
+                pinned.mapTo(this) { NoteListItem.Item(it) }
+                if (others.isNotEmpty()) add(NoteListItem.Header(R.string.rv_unpinned_title))
+            }
+            others.mapTo(this) { NoteListItem.Item(it) }
         }
-        _unpinnedAdapter = NoteAdapter { note ->
+    }
+
+    private fun setupRecyclerView() {
+        _adapter = NoteAdapter { note ->
             findNavController().navigateSafe(
                 HomeFragmentDirections.actionHomeFragmentToDetailFragment(
                     getString(R.string.navigation_edit_note_label),
@@ -129,18 +120,24 @@ class HomeFragment : Fragment() {
         }
 
         val selectedViewMode = PreferenceManager
-            .getDefaultSharedPreferences(application)
+            .getDefaultSharedPreferences(requireContext())
             .getString(getString(R.string.view_mode_key), null)
-        when (selectedViewMode) {
-            getString(R.string.view_mode_value_list) -> listView()
-            getString(R.string.view_mode_value_grid) -> gridView()
-            else -> listView()
+
+        binding.rvNotes.apply {
+            layoutManager = if (selectedViewMode == getString(R.string.view_mode_value_grid)) {
+                StaggeredGridLayoutManager(
+                    resources.getInteger(R.integer.rv_grid_columns),
+                    StaggeredGridLayoutManager.VERTICAL
+                )
+            } else {
+                LinearLayoutManager(requireContext())
+            }
+            addItemDecoration(
+                SpaceItemDecoration(resources.getDimensionPixelSize(R.dimen.spacing_default))
+            )
+            adapter = this@HomeFragment.adapter
         }
-
-        binding.rvPinnedNotes.adapter = pinnedAdapter
-        binding.rvUnpinnedNotes.adapter = unpinnedAdapter
     }
-
 
     private fun setupAddFab() {
         binding.fabAdd.setOnClickListener {
@@ -151,136 +148,71 @@ class HomeFragment : Fragment() {
             )
         }
 
-        binding.nsvNotes.setOnScrollChangeListener { _, _, newY, _, oldY ->
-            if (newY > oldY) {
-                binding.fabAdd.shrink()
-            } else {
-                binding.fabAdd.extend()
+        binding.rvNotes.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (dy > 0) binding.fabAdd.shrink() else if (dy < 0) binding.fabAdd.extend()
             }
-        }
+        })
     }
 
     private fun setupSelectionTracker() {
-        _pinnedSelectionTracker = SelectionTracker.Builder(
-            "pinnedSelection",
-            binding.rvPinnedNotes,
-            NoteKeyProvider(pinnedAdapter),
-            NoteDetailsLookup(binding.rvPinnedNotes),
+        _selectionTracker = SelectionTracker.Builder(
+            "noteSelection",
+            binding.rvNotes,
+            NoteKeyProvider(adapter),
+            NoteDetailsLookup(binding.rvNotes),
             StorageStrategy.createLongStorage()
         ).withSelectionPredicate(SelectionPredicates.createSelectAnything()).build()
+        adapter.selectionTracker = selectionTracker
 
-        _unpinnedSelectionTracker = SelectionTracker.Builder(
-            "unpinnedSelection",
-            binding.rvUnpinnedNotes,
-            NoteKeyProvider(unpinnedAdapter),
-            NoteDetailsLookup(binding.rvUnpinnedNotes),
-            StorageStrategy.createLongStorage()
-        ).withSelectionPredicate(SelectionPredicates.createSelectAnything()).build()
-
-        pinnedAdapter.selectionTracker = pinnedSelectionTracker
-        unpinnedAdapter.selectionTracker = unpinnedSelectionTracker
-
-        pinnedSelectionTracker.addObserver(object : SelectionTracker.SelectionObserver<Long>() {
-            override fun onItemStateChanged(key: Long, selected: Boolean) {
-                val selectionSize = pinnedSelectionTracker.selection.size()
-                val actionModeCallback = ActionModeCallback(
-                    selectionSize.toString(),
-                    pinnedSelectionTracker,
-                    viewModel,
-                    pinnedAdapter,
-                    onDeleteCallback = { deleteCount ->
-                        val message =
-                            if (deleteCount == 1) getString(R.string.snackbar_note_deleted)
-                            else getString(R.string.snackbar_notes_deleted, deleteCount)
-                        requireContext().showToast(message)
-                    })
-
-                when {
-                    selectionSize == 0 -> {
-                        actionMode?.finish()
-                        actionMode = null
-                    }
-                    actionMode == null -> {
-                        actionMode = actionModeCallback.startActionMode(requireActivity())
-                    }
-                }
-            }
-        })
-
-        unpinnedSelectionTracker.addObserver(object : SelectionTracker.SelectionObserver<Long>() {
-            override fun onItemStateChanged(key: Long, selected: Boolean) {
-                val selectionSize = unpinnedSelectionTracker.selection.size()
-                val actionModeCallback = ActionModeCallback(
-                    selectionSize.toString(),
-                    unpinnedSelectionTracker,
-                    viewModel,
-                    unpinnedAdapter,
-                    onDeleteCallback = { deleteCount ->
-                        val message =
-                            if (deleteCount == 1) getString(R.string.snackbar_note_deleted)
-                            else getString(R.string.snackbar_notes_deleted, deleteCount)
-                        requireContext().showToast(message)
-                    })
-
-                when {
-                    selectionSize == 0 -> {
-                        actionMode?.finish()
-                        actionMode = null
-                    }
-                    actionMode == null -> {
-                        actionMode = actionModeCallback.startActionMode(requireActivity())
-                    }
-                }
-            }
+        selectionTracker.addObserver(object : SelectionTracker.SelectionObserver<Long>() {
+            override fun onItemStateChanged(key: Long, selected: Boolean) = updateActionMode()
+            override fun onSelectionChanged() = updateActionMode()
         })
     }
 
-    private fun listView() {
-        binding.rvPinnedNotes.apply {
-            layoutManager = object : LinearLayoutManager(requireContext()) {
-                override fun supportsPredictiveItemAnimations(): Boolean = false
-            }
-            addItemDecoration(
-                SpaceItemDecoration(
-                    resources.getDimension(R.dimen.spacing_default).toInt()
+    private fun updateActionMode() {
+        val count = _selectionTracker?.selection?.size() ?: 0
+        if (count == 0) {
+            actionMode?.finish()
+            return
+        }
+        if (actionMode == null) {
+            actionMode = requireActivity().startActionMode(
+                ActionModeCallback(
+                    onPin = ::pinSelected,
+                    onSelectAll = ::selectAll,
+                    onDelete = ::deleteSelected,
+                    onClose = {
+                        actionMode = null
+                        _selectionTracker?.clearSelection()
+                    }
                 )
             )
         }
-        binding.rvUnpinnedNotes.apply {
-            layoutManager = object : LinearLayoutManager(requireContext()) {
-                override fun supportsPredictiveItemAnimations(): Boolean = false
-            }
-            addItemDecoration(
-                SpaceItemDecoration(
-                    resources.getDimension(R.dimen.spacing_default).toInt()
-                )
-            )
-        }
+        actionMode?.title = count.toString()
     }
 
-    private fun gridView() {
-        binding.rvPinnedNotes.apply {
-            layoutManager = StaggeredGridLayoutManager(
-                resources.getInteger(R.integer.rv_grid_columns),
-                StaggeredGridLayoutManager.VERTICAL
-            )
-            addItemDecoration(
-                SpaceItemDecoration(
-                    resources.getDimension(R.dimen.spacing_default).toInt()
-                )
-            )
-        }
-        binding.rvUnpinnedNotes.apply {
-            layoutManager = StaggeredGridLayoutManager(
-                resources.getInteger(R.integer.rv_grid_columns),
-                StaggeredGridLayoutManager.VERTICAL
-            )
-            addItemDecoration(
-                SpaceItemDecoration(
-                    resources.getDimension(R.dimen.spacing_default).toInt()
-                )
-            )
-        }
+    private fun selectedNotes(): List<Note> =
+        viewModel.notes.value.orEmpty().filter { selectionTracker.isSelected(it.id) }
+
+    private fun pinSelected() {
+        val notes = selectedNotes()
+        // Unpin only when everything selected is already pinned
+        viewModel.pin(notes.map { it.id }, pinned = notes.any { !it.pinned })
+    }
+
+    private fun selectAll() {
+        selectionTracker.setItemsSelected(viewModel.notes.value.orEmpty().map { it.id }, true)
+    }
+
+    private fun deleteSelected() {
+        val ids = selectedNotes().map { it.id }
+        viewModel.delete(ids)
+        requireContext().showToast(
+            if (ids.size == 1) getString(R.string.snackbar_note_deleted)
+            else getString(R.string.snackbar_notes_deleted, ids.size)
+        )
     }
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
@@ -298,16 +230,6 @@ class HomeFragment : Fragment() {
                 true
             }
             else -> super.onOptionsItemSelected(item)
-        }
-    }
-
-    override fun onSaveInstanceState(outState: Bundle) {
-        super.onSaveInstanceState(outState)
-        if (_unpinnedSelectionTracker !== null) {
-            unpinnedSelectionTracker.onSaveInstanceState(outState)
-        }
-        if (_pinnedSelectionTracker !== null) {
-            pinnedSelectionTracker.onSaveInstanceState(outState)
         }
     }
 }

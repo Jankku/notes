@@ -95,6 +95,7 @@
         style="@style/Notes.Widget.FloatingActionButton"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:contentDescription="@string/save_note"
         android:src="@drawable/ic_save"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"

@@ -2,14 +2,12 @@
 
     <!-- General -->
     <string name="app_name" translatable="false">Notes</string>
-    <string name="fab_desc" translatable="false">Floating Action Button</string>
 
     <!-- General -->
     <string name="navigation_home_label">Notes (%1$d)</string>
     <string name="navigation_new_note_label">New note</string>
     <string name="navigation_edit_note_label">Edit note</string>
     <string name="navigation_settings_label">Settings</string>
-    <string name="navigation_search_label">Search notes</string>
 
     <!-- Home fragment -->
     <string name="no_notes">No notes</string>
@@ -29,6 +27,7 @@
 
     <!-- Add note fragment -->
     <string name="noteTitle">Title</string>
+    <string name="save_note">Save note</string>
     <string name="noteBody">Text</string>
     <string name="createdOn">Created %1$s</string>
     <string name="editedOn">Edited %1$s</string>
@@ -86,13 +85,28 @@
     <string name="export_database_key" translatable="false">export_database</string>
     <string name="export_database_title">Export</string>
     <string name="export_database_summary">Notes to a file</string>
-    <string name="export_database_successful">Notes exported. Restart app to apply changes</string>
+    <string name="export_database_failed">Export failed</string>
+    <string name="export_database_successful">Notes exported</string>
 
     <!-- Import database -->
     <string name="import_database_key" translatable="false">import_database</string>
     <string name="import_database_title">Import</string>
     <string name="import_database_summary">Notes from a file</string>
-    <string name="import_database_successful">Notes imported. Restart app to apply changes</string>
+    <string name="import_database_failed">Import failed. Your notes were not changed</string>
+    <string name="import_database_empty">The file doesn\'t contain any notes</string>
+    <plurals name="import_successful">
+        <item quantity="one">%d note imported</item>
+        <item quantity="other">%d notes imported</item>
+    </plurals>
+    <plurals name="import_dialog_title">
+        <item quantity="one">Import %d note?</item>
+        <item quantity="other">Import %d notes?</item>
+    </plurals>
+    <string name="import_dialog_last_change">Last change in the file: %1$s</string>
+    <plurals name="import_dialog_replace_warning">
+        <item quantity="one">This replaces the %d note currently in the app and can\'t be undone. Export it first if you want to keep it.</item>
+        <item quantity="other">This replaces the %d notes currently in the app and can\'t be undone. Export them first if you want to keep them.</item>
+    </plurals>
 
     <!-- About -->
     <string name="app_key" translatable="false">app</string>

@@ -17,7 +17,7 @@ android {
     defaultConfig {
         applicationId = "com.jankku.notes"
         minSdk = 24
-        targetSdk = 33
+        targetSdk = 37
         versionCode = 10
         versionName = "1.0.8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -36,6 +36,15 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+    androidResources {
+        generateLocaleConfig = true
+    }
+    bundle {
+        language {
+            // The language can be changed in the app, so every language has to be included
+            enableSplit = false
+        }
     }
     buildTypes {
         release {
@@ -63,7 +72,6 @@ dependencies {
     implementation 'androidx.constraintlayout:constraintlayout:2.2.2'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.recyclerview:recyclerview-selection:1.2.0'
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
     implementation 'androidx.preference:preference-ktx:1.2.1'
     implementation "androidx.core:core-splashscreen:1.2.0"
 

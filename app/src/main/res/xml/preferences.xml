@@ -29,6 +29,7 @@
             app:entries="@array/language_entries"
             app:entryValues="@array/language_values"
             app:key="@string/language_key"
+            app:persistent="false"
             app:summary="@string/language_description"
             app:title="@string/language_title" />
 

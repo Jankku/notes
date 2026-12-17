@@ -1,34 +1,25 @@
 package com.jankku.notes.viewmodel
 
-import androidx.lifecycle.*
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.switchMap
 import com.jankku.notes.db.NoteDao
 import com.jankku.notes.db.model.Note
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
-class SearchViewModel(private val dao: NoteDao) : ViewModel() {
-    private val _results = MutableLiveData<List<Note>>()
-    val results get() = _results
+class SearchViewModel(
+    private val dao: NoteDao,
+    savedState: SavedStateHandle
+) : ViewModel() {
+    val query: MutableLiveData<String> = savedState.getLiveData("query", "")
 
-    fun search(query: String?) = viewModelScope.launch(Dispatchers.IO) {
-        val sanitizedQuery = sanitizeQuery("*$query*")
-        val notes = dao.search(sanitizedQuery)
-        _results.postValue(notes)
+    val results: LiveData<List<Note>> = query.switchMap {
+        if (it.isBlank()) MutableLiveData(emptyList()) else dao.search(toMatchQuery(it))
     }
 
-    private fun sanitizeQuery(query: String?): String {
-        if (query == null) return ""
-        val queryWithEscapedQuotes = query.replace(Regex.fromLiteral("\""), "\"\"")
-        return "\"$queryWithEscapedQuotes\""
-    }
-}
-
-class SearchViewModelFactory(private val noteDao: NoteDao) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(SearchViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return SearchViewModel(noteDao) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
+    private fun toMatchQuery(query: String): String {
+        val queryWithEscapedQuotes = query.replace("\"", "\"\"")
+        return "\"*$queryWithEscapedQuotes*\""
     }
 }
