@@ -37,6 +37,7 @@
 
     <!-- Preferences -->
     <string name="ui_header">UI</string>
+    <string name="security_header">Security</string>
     <string name="export_import_header">Export &amp; Import</string>
     <string name="about_header">About</string>
 
@@ -80,6 +81,15 @@
     <string name="show_save_fab_key" translatable="false">show_save_fab</string>
     <string name="show_save_fab_title">Show save FAB</string>
     <string name="show_save_fab_summary">The FAB is displayed on edit screen</string>
+
+    <!-- App lock -->
+    <string name="app_lock_key" translatable="false">app_lock</string>
+    <string name="app_lock_title">App lock</string>
+    <string name="app_lock_summary">Open the app with fingerprint, face or screen lock</string>
+    <string name="app_lock_setup_message">Set up a screen lock or biometrics in the device settings first.</string>
+    <string name="app_lock_setup_open_settings">Open settings</string>
+    <string name="app_locked">Notes is locked</string>
+    <string name="app_lock_unlock">Unlock</string>
 
     <!-- Export database -->
     <string name="export_database_key" translatable="false">export_database</string>

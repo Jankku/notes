@@ -5,6 +5,7 @@
     <color name="green_300">#6ec597</color>
     <color name="green_500">#23ac6c</color>
 
+    <color name="background">@color/white</color>
     <color name="search_highlight">#FFE082</color>
 
     <color name="black">#FF000000</color>

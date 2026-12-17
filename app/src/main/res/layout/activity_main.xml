@@ -40,6 +40,10 @@
         app:navGraph="@navigation/nav_graph"
         tools:context=".ui.MainActivity" />
 
+    <include
+        android:id="@+id/lock"
+        layout="@layout/view_lock" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
 

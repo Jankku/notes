@@ -48,6 +48,15 @@
             app:title="@string/show_save_fab_title" />
     </PreferenceCategory>
 
+    <PreferenceCategory app:title="@string/security_header">
+        <SwitchPreferenceCompat
+            android:icon="@drawable/ic_lock"
+            app:key="@string/app_lock_key"
+            app:persistent="false"
+            app:summary="@string/app_lock_summary"
+            app:title="@string/app_lock_title" />
+    </PreferenceCategory>
+
     <PreferenceCategory app:title="@string/export_import_header">
         <Preference
             android:icon="@drawable/ic_save"

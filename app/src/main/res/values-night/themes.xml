@@ -1,7 +1,5 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <style name="Theme.Notes" parent="Base.Theme.Notes">
-        <item name="android:colorBackground">@color/grey_800</item>
-
         <item name="colorPrimary">@color/green_200</item>
         <item name="colorPrimaryVariant">@color/green_300</item>
         <item name="colorOnPrimary">@color/black</item>

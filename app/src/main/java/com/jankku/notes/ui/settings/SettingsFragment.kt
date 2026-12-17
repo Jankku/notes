@@ -15,9 +15,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.preference.ListPreference
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import androidx.preference.SwitchPreferenceCompat
 import com.jankku.notes.BuildConfig
 import com.jankku.notes.NotesApplication
 import com.jankku.notes.R
+import com.jankku.notes.ui.MainActivity
 import com.jankku.notes.util.DatabaseHelper
 import com.jankku.notes.util.applyTheme
 import com.jankku.notes.util.showToast
@@ -55,6 +57,7 @@ class SettingsFragment : PreferenceFragmentCompat() {
     }
 
     private val viewModel: SettingsViewModel by viewModels()
+    private val appLock get() = (requireActivity().application as NotesApplication).appLock
     private val noteDao get() = (requireActivity().application as NotesApplication).noteDao
     private var importDialog: AlertDialog? = null
 
@@ -77,6 +80,15 @@ class SettingsFragment : PreferenceFragmentCompat() {
                 )
                 true
             }
+        }
+
+        findPreference<SwitchPreferenceCompat>(getString(R.string.app_lock_key))?.apply {
+            // The switch changes only after a successful authentication
+            setOnPreferenceChangeListener { _, newValue ->
+                (requireActivity() as MainActivity).authenticate(pendingEnabled = newValue as Boolean)
+                false
+            }
+            appLock.enabled.observe(this@SettingsFragment) { isChecked = it }
         }
 
         onClick(R.string.export_database_key) {
