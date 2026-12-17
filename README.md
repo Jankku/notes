@@ -24,7 +24,7 @@
 - Light/dark theme
 - Export/import notes
 - Pin favorite notes
-- No permissions
+- No unnecessary permissions
 - No ads/trackers
 
 ## Tech stack
